@@ -13,3 +13,17 @@ body { @apply bg-slate-50 text-slate-800 antialiased; }
   .btn-soft { @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-100; }
   .btn-danger { @apply bg-rose-50 text-rose-700 hover:bg-rose-100; }
 }
+/* for loader */
+@keyframes bar-bounce {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.loader-bar {
+  transform-origin: bottom;
+  animation: bar-bounce 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-bar { animation: none; }
+}

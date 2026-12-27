@@ -5,6 +5,8 @@ import AppLayout from "./components/layout/AppLayout";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import Password from "./pages/auth/Password";
+import { Loader } from "./components/common/Loader";
+
 
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const Projects = lazy(() => import("./pages/projects/Projects"));
@@ -19,7 +21,7 @@ const Settings = lazy(() => import("./pages/profile/Settings"));
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
+      <Suspense fallback={<Loader full />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
