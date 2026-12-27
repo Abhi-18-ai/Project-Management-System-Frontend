@@ -1,68 +1,45 @@
 import axios from "axios";
-import { getAccessToken , setAccessToken as storeAccessToken,clearAccessToken} from "../utils/Token.js";
+import { getAccessToken, setAccessToken, clearAccessToken } from "../utils/Token.js";
 
 const api = axios.create({
-  baseURL: "http://localhost:5000/api/v1",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api/v1",
   withCredentials: true,
 });
-// request interceptor
-api.interceptors.request.use(
-  (config) => {
-    const token = getAccessToken();
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+let refreshing = null;
+// One shared refresh call, so rotating refresh tokens are never reused.
+export const refreshSession = () => {
+  refreshing ??= api
+    .post("/auth/refresh")
+    .then((res) => {
+      setAccessToken(res.data.data.accessToken);
+      return res.data.data.accessToken;
+    })
+    .finally(() => (refreshing = null));
+  return refreshing;
+};
 
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
+api.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+const NO_RETRY = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/forgot-password", "/auth/reset-password"];
+
+api.interceptors.response.use(undefined, async (error) => {
+  const req = error.config;
+  const skip = NO_RETRY.some((path) => req?.url?.startsWith(path));
+  if (error.response?.status !== 401 || req._retry || skip) return Promise.reject(error);
+  req._retry = true;
+  try {
+    await refreshSession();
+  } catch (e) {
+    clearAccessToken();
+    window.dispatchEvent(new Event("auth:expired"));
+    return Promise.reject(e);
   }
-);
-
-//response interceptor
-api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-
-  async (error) => {
-    const originalRequest = error.config;
-
-    // If request failed because access token expired
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry
-    ) {
-      originalRequest._retry = true;
-
-      try {
-        // Get a new access token using refresh cookie
-        const response = await api.post("/auth/refresh");
-
-        const newAccessToken =
-          response.data.data.accessToken;
-
-        // Store new token
-        storeAccessToken(newAccessToken);
-
-        // Update failed request
-        originalRequest.headers.Authorization =
-          `Bearer ${newAccessToken}`;
-
-        // Retry original request
-        return api(originalRequest);
-      } catch (refreshError) {
-        // Refresh token is also invalid/expired
-        clearAccessToken();
-
-        return Promise.reject(refreshError);
-      }
-    }
-
-    return Promise.reject(error);
-  }
-);
+  return api(req);
+});
 
 export default api;
