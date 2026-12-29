@@ -18,6 +18,8 @@ const Notifications = lazy(() => import("./pages/notifications/Notifications"));
 const Profile = lazy(() => import("./pages/profile/Profile"));
 const Settings = lazy(() => import("./pages/profile/Settings"));
 
+
+
 export default function App() {
   return (
     <BrowserRouter>
