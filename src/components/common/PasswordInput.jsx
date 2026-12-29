@@ -6,7 +6,11 @@ export default function PasswordInput({ className, ...props }) {
 
   return (
     <span className="relative mt-1 block">
-      <input {...props} type={show ? "text" : "password"} className="input pr-11" />
+      <input
+        {...props}
+        type={show ? "text" : "password"}
+        className={`input pr-11 ${className ?? ""}`}
+      />
       <button
         type="button"   // isse form submit nahi hoga
         onClick={() => setShow(!show)}
